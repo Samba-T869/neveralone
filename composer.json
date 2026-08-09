@@ -1,0 +1,17 @@
+{
+    "name": "neveralone/website",
+    "description": "neverAlone Community Platform",
+    "type": "project",
+    "require": {
+        "workerman/workerman": "*",
+        "workerman/redis": "^1.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "": "includes/"
+        }
+    },
+    "config": {
+        "optimize-autoloader": true
+    }
+}
