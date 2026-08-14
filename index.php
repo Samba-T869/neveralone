@@ -23,7 +23,7 @@ if ($page === 'logout') {
 // Admin pages protection
 $adminPages = ['admin_login', 'admin_dashboard'];
 if (in_array($page, $adminPages) && $page !== 'admin_login') {
-    if (!isLoggedIn() || !isAdmin()) {
+    if (!isLoggedIn() && !isAdmin()) {
         setFlash('Unauthorized access', 'error');
         redirect('index.php?page=admin_login');
         exit();

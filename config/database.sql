@@ -134,6 +134,15 @@ CREATE TABLE IF NOT EXISTS payments (
     INDEX idx_status (status)
 );
 
+--Admin login
+CREATE TABLE IF NOT EXISTS admin_login(
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    admin_id VARCHAR(50) NOT NULL,
+    admin_email VARCHAR(150) UNIQUE NOT NULL,
+    admin_password VARCHAR(255) NOT NULL,
+    timestamp DEFAULT CURRENT_TIMESTAMP
+);
+
 -- Activity Logs (for admin)
 CREATE TABLE IF NOT EXISTS activity_logs (
     id INT AUTO_INCREMENT PRIMARY KEY,

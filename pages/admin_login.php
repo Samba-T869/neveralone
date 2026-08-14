@@ -1,7 +1,28 @@
 <?php
-// [file name]: admin_login.php
-// Static prototype
+require_once __DIR__ . "/../includes/functions.php";
+require_once __DIR__ . "/../includes/auth.php";
+
+$message = $_GET["message"] ?? "";
+
+if(isset($_POST["submit"]) && $_SERVER["REQUEST_METHOD"] =="POST"){
+    $adminId = $_POST["admin_id"];
+    $adminEmail = $_POST["email"];
+    $adminPassword = $_POST["password"];
+
+    if($adminId == "202608175323" && $adminEmail =="kimwagangalula45@gmail.com" && $adminPassword =="45jaguar"){
+        $_SESSION["admin"] ="Samba";
+
+        $message = "Welcome back, Admin";
+        header("Location: index.php?page=admin_dashboard&message=$message");
+        exit();
+    }else{
+        $message = "Invalid admin credentials";
+        header("Location: index.php?page=admin_login&message=$message");
+        exit();
+    }
+}
 ?>
+
 <!DOCTYPE html>
 <html>
 <head>
@@ -41,27 +62,26 @@
                 <h1>Admin Login</h1>
                 <p>Secure access to admin panel</p>
             </div>
-            <!-- Flash message placeholder -->
-            <div class="flash-message flash-success"><i class="fas fa-check-circle"></i> Welcome back, Admin!</div>
+
+            <?php if($message): ?>
+            <div class="flash-message flash-error"> <?php echo $message; ?>!</div>
+            <?php endif; ?>
             
             <form action="index.php?page=admin_login" method="post" class="admin-login-form">
                 <div class="form-group">
                     <label for="admin_id"><i class="fas fa-user"></i> Admin ID</label>
-                    <input type="text" id="admin_id" name="admin_id" placeholder="Enter admin username" value="admin">
+                    <input type="text" id="admin_id" name="admin_id" placeholder="Enter admin username">
                 </div>
                 <div class="form-group">
                     <label for="email"><i class="fas fa-envelope"></i> Email</label>
-                    <input type="email" id="email" name="email" placeholder="admin@example.com" value="admin@neveralone.com">
+                    <input type="email" id="email" name="email" placeholder="admin@example.com">
                 </div>
                 <div class="form-group">
                     <label for="password"><i class="fas fa-lock"></i> Password</label>
-                    <input type="password" id="password" name="password" placeholder="Enter password" value="password123">
+                    <input type="password" id="password" name="password" placeholder="Enter password">
                 </div>
                 <button type="submit" name="submit" class="btn-admin-login"><i class="fas fa-sign-in-alt"></i> Login</button>
             </form>
-            <div class="admin-login-footer">
-                <a href="index.php?page=homepage"><i class="fas fa-arrow-left"></i> Back to Site</a>
-            </div>
         </div>
     </div>
 </body>

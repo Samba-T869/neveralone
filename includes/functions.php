@@ -13,7 +13,9 @@ function isLoggedIn() {
 }
 
 function isAdmin() {
-    return isset($_SESSION['is_admin']) && $_SESSION['is_admin'] === true;
+    if(isset($_SESSION['admin']) && $_SESSION['admin'] === "Samba"){
+        return true;
+    }
 }
 
 function getCurrentUser() {

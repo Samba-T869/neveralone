@@ -1,6 +1,5 @@
 <?php
-// [file name]: admin_dashboard.php
-// Static prototype - no PHP logic
+$message = $_GET["message"] ?? "";
 ?>
 <!DOCTYPE html>
 <html>
@@ -78,8 +77,11 @@
                 <h1>Dashboard</h1>
                 <div class="admin-user"><i class="fas fa-user-shield"></i> Admin</div>
             </div>
+
+            <?php if($message): ?>
             <!-- Flash message placeholder -->
-            <div class="flash-message flash-success"><i class="fas fa-check-circle"></i> Welcome back, Admin!</div>
+            <div class="flash-message flash-success"><i class="fas fa-check-circle"></i> <?php echo $message; ?>!</div>
+            <?php endif; ?>
             
             <!-- Stats -->
             <div class="admin-stats">
