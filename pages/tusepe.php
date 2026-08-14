@@ -92,22 +92,14 @@ if (isset($_GET['delete_post']) && isLoggedIn()) {
     $result = $stmt->get_result();
     $post = $result->fetch_assoc();
     $stmt->close();
-    
-    // Delete the media file if it exists
-        if ($post['media_path'] && file_exists(__DIR__ . '/../static/blog_media/' . $post['media_path'])) {
-            unlink(__DIR__ . '/../static/blog_media/' . $post['media_path']);
-        }
 
     if ($post && $post['username'] === $currentUser) {
-        // Delete post (cascade will delete comments)
-        $stmt = $conn->prepare("DELETE FROM blog_posts WHERE id = ?");
-        $stmt->bind_param("i", $postId);
-        if ($stmt->execute()) {
+        // Use the deletePost function which handles both media and database deletion
+        if (deletePost($postId, $currentUser)) {
             setFlash('Post deleted successfully.', 'success');
         } else {
             setFlash('Error deleting post.', 'error');
         }
-        $stmt->close();
     } else {
         setFlash('You do not have permission to delete this post.', 'error');
     }

@@ -57,7 +57,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_product'])) {
             $flashType = "success";
             // Clear form data after successful submission
             $_POST = array();
-            exit();
         } else {
             $flashMessage = "Failed to add product. Please try again.";
             $flashType = "error";

@@ -231,7 +231,7 @@ function deletePost($id, $username) {
     $conn = getConnection();
     
     // Get the post to check ownership and delete file
-    $stmt = $conn->prepare("SELECT media_path FROM posts WHERE id = ? AND username = ?");
+    $stmt = $conn->prepare("SELECT media_path FROM blog_posts WHERE id = ? AND username = ?");
     $stmt->bind_param("is", $id, $username);
     $stmt->execute();
     $result = $stmt->get_result();
@@ -239,16 +239,20 @@ function deletePost($id, $username) {
     $stmt->close();
     
     if ($post) {
-        // Delete media file if exists
-        if ($post['media_path'] && file_exists(__DIR__ . '/../static/products/' . $post['media_path'])) {
-            unlink(__DIR__ . '/../static/products/' . $post['media_path']);
+        // Delete media file if exists - using the correct path
+        if (!empty($post['media_path']) && file_exists(__DIR__ . '/../static/blog_media/' . $post['media_path'])) {
+            unlink(__DIR__ . '/../static/blog_media/' . $post['media_path']);
         }
         
-        $stmt = $conn->prepare("DELETE FROM posts WHERE id = ? AND username = ?");
+        $stmt = $conn->prepare("DELETE FROM blog_posts WHERE id = ? AND username = ?");
         $stmt->bind_param("is", $id, $username);
         $result = $stmt->execute();
         $stmt->close();
         $conn->close();
+        
+        if ($result) {
+            logActivity($username, 'delete_blog_post', "Deleted blog post ID: $id");
+        }
         return $result;
     }
     

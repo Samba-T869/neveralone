@@ -15,18 +15,19 @@ $success = false;
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['subscribe'])) {
     $plan = $_POST['plan'] ?? '';
     $phone = trim($_POST['phone'] ?? '');
+    $paymentMethod = $_POST['payment_method'] ?? 'palmpesa';
     
-    if (empty($plan) || !in_array($plan, ['daily','monthly', 'yearly'])) {
+    if (empty($plan) || !in_array($plan, ['daily', 'monthly', 'yearly'])) {
         $error = 'Please select a valid plan.';
     } elseif (empty($phone) || !preg_match('/^[0-9]{10,15}$/', $phone)) {
         $error = 'Please enter a valid phone number.';
     } else {
         // Determine amount
-        if($plan === 'daily'){
+        if ($plan === 'daily') {
             $amount = 2000;
-        }elseif($plan === 'monthly'){
+        } elseif ($plan === 'monthly') {
             $amount = 20000;
-        }else{
+        } else {
             $amount = 100000;
         }
         
@@ -38,34 +39,50 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['subscribe'])) {
         $paymentResult = processPalmpesaPayment($phone, $amount, $reference, 'Subscription - ' . $plan);
         
         if ($paymentResult['success']) {
-            // Calculate expiry
-            if ($plan === 'daily'){
-                $expiryDate = date('Y-m-d H:i:s', strtotime('+24 hours'));
-            }elseif($plan === 'monthly'){
-                $expiryDate = date('Y-m-d H:i:s', strtotime('+1 month'));
-            }else{
-                $expiryDate = date('Y-m-d H:i:s', strtotime('+1 year'));
+            // Save payment record as pending
+            processPayment($currentUser, $amount, 'palmpesa', $reference, [
+                'phone' => $phone,
+                'plan' => $plan,
+                'payment_status' => $paymentResult['status'] ?? 'pending'
+            ]);
+            
+            // Update payment status based on response
+            if ($paymentResult['status'] === 'completed') {
+                // Calculate expiry
+                if ($plan === 'daily') {
+                    $expiryDate = date('Y-m-d H:i:s', strtotime('+24 hours'));
+                } elseif ($plan === 'monthly') {
+                    $expiryDate = date('Y-m-d H:i:s', strtotime('+1 month'));
+                } else {
+                    $expiryDate = date('Y-m-d H:i:s', strtotime('+1 year'));
+                }
+                
+                // Update user subscription
+                updateUserSubscription($currentUser, $plan, $expiryDate);
+                
+                // Save subscription record
+                $conn = getConnection();
+                $stmt = $conn->prepare("INSERT INTO subscriptions (username, plan_type, amount, payment_method, payment_reference, expiry_date, status) VALUES (?, ?, ?, 'palmpesa', ?, ?, 'completed')");
+                $stmt->bind_param("ssdss", $currentUser, $plan, $amount, $reference, $expiryDate);
+                $stmt->execute();
+                $stmt->close();
+                
+                // Update payment status to completed
+                updatePaymentStatus($reference, 'completed');
+                
+                // Log activity
+                logActivity($currentUser, 'subscribe', "Subscribed to $plan plan via Palmpesa");
+                
+                $success = true;
+                setFlash('Subscription successful! Welcome to Pro!', 'success');
+                redirect('index.php?page=homepage');
+                exit();
+            } else {
+                // Payment is pending - inform user to check phone
+                setFlash('Payment initiated! Please check your phone for the payment prompt and confirm.', 'info');
+                redirect('index.php?page=subscribe');
+                exit();
             }
-            
-            // Update user subscription
-            updateUserSubscription($currentUser, $plan, $expiryDate);
-            
-            // Save subscription record
-            $conn = getConnection();
-            $stmt = $conn->prepare("INSERT INTO subscriptions (username, plan_type, amount, payment_method, payment_reference, expiry_date, status) 
-                                   VALUES (?, ?, ?, 'palmpesa', ?, ?, 'completed')");
-            $stmt->bind_param("ssdss", $currentUser, $plan, $amount, $reference, $expiryDate);
-            $stmt->execute();
-            $stmt->close();
-            $conn->close();
-            
-            // Log activity
-            logActivity($currentUser, 'subscribe', "Subscribed to $plan plan via Palmpesa");
-            
-            $success = true;
-            setFlash('Subscription successful! Welcome to Pro!', 'success');
-            redirect('index.php?page=homepage');
-            exit();
         } else {
             $error = 'Payment failed: ' . ($paymentResult['message'] ?? 'Unknown error');
             // Log failed payment
@@ -107,7 +124,7 @@ $currentSubscription = getUserSubscription($currentUser);
         .subscribe-header h1 { font-weight:400; font-size:28px; }
         .subscribe-header h1 i { color:#ff9900; }
         .subscribe-header p { color:#666; }
-        .subscribe-plans { display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-bottom:30px; }
+        .subscribe-plans { display:grid; grid-template-columns:1fr 1fr 1fr; gap:24px; margin-bottom:30px; }
         .plan-card { border:1px solid #e7e9ec; border-radius:8px; padding:24px; text-align:center; cursor:pointer; transition:0.2s; position:relative; }
         .plan-card:hover { border-color:#ff9900; box-shadow:0 2px 8px rgba(255,153,0,0.1); }
         .plan-card.selected { border-color:#ff9900; background:#fff9f0; }
@@ -127,8 +144,8 @@ $currentSubscription = getUserSubscription($currentUser);
         .form-group label { display:block; font-weight:500; font-size:14px; margin-bottom:4px; }
         .input-with-icon { display:flex; align-items:center; border:1px solid #d5d9dd; border-radius:4px; background:#fff; }
         .input-with-icon i { padding:0 12px; color:#888; }
-        .input-with-icon input { border:none; padding:10px 0; font-size:14px; width:100%; outline:none; background:transparent; }
-        .input-with-icon input:focus { border-color:#ff9900; box-shadow:0 0 0 3px rgba(255,153,0,0.2); }
+        .input-with-icon input, .input-with-icon select { border:none; padding:10px 0; font-size:14px; width:100%; outline:none; background:transparent; }
+        .input-with-icon input:focus, .input-with-icon select:focus { border-color:#ff9900; box-shadow:0 0 0 3px rgba(255,153,0,0.2); }
         .form-group small { color:#666; font-size:13px; display:block; margin-top:4px; }
         .btn-primary { background:#ff9900; color:#131a22; padding:12px 28px; border:none; border-radius:4px; font-weight:600; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:8px; transition:0.2s; width:100%; justify-content:center; font-size:16px; }
         .btn-primary:hover { background:#e68a00; }
@@ -138,11 +155,18 @@ $currentSubscription = getUserSubscription($currentUser);
         .flash-message { padding:12px 16px; border-radius:4px; margin-bottom:16px; }
         .flash-error { background:#f8d7da; color:#721c24; border:1px solid #f5c6cb; }
         .flash-success { background:#d4edda; color:#155724; border:1px solid #c3e6cb; }
+        .flash-info { background:#d1ecf1; color:#0c5460; border:1px solid #bee5eb; }
         .current-subscription { background:#f7f8fa; padding:12px 16px; border-radius:4px; margin-bottom:16px; }
         .current-subscription .badge { display:inline-block; padding:2px 12px; border-radius:12px; font-size:12px; font-weight:600; }
         .current-subscription .badge.active { background:#28a745; color:#fff; }
         .current-subscription .badge.inactive { background:#dc3545; color:#fff; }
-        @media(max-width:600px){ .subscribe-plans { grid-template-columns:1fr; } }
+        .payment-methods { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+        .payment-method { display:flex; align-items:center; gap:8px; padding:8px 16px; border:1px solid #d5d9dd; border-radius:4px; cursor:pointer; transition:0.2s; }
+        .payment-method:hover { border-color:#ff9900; }
+        .payment-method.selected { border-color:#ff9900; background:#fff9f0; }
+        .payment-method img { height:24px; width:auto; }
+        .payment-method input[type="radio"] { display:none; }
+        @media(max-width:768px){ .subscribe-plans { grid-template-columns:1fr; } }
     </style>
 </head>
 <body>
@@ -178,6 +202,7 @@ $currentSubscription = getUserSubscription($currentUser);
             <?php if ($error): ?>
                 <div class="flash-message flash-error"><i class="fas fa-exclamation-circle"></i> <?php echo htmlspecialchars($error); ?></div>
             <?php endif; ?>
+            <?php displayFlash(); ?>
 
             <?php if ($currentSubscription && $currentSubscription['is_active']): ?>
                 <div class="current-subscription">
@@ -191,40 +216,32 @@ $currentSubscription = getUserSubscription($currentUser);
                 <div class="subscribe-plans">
                     <div class="plan-card <?php echo (!isset($_POST['plan']) || $_POST['plan'] === 'daily') ? 'selected' : ''; ?>" onclick="selectPlan('daily')">
                         <input type="radio" name="plan" value="daily" id="plan_daily" <?php echo (!isset($_POST['plan']) || $_POST['plan'] === 'daily') ? 'checked' : ''; ?>>
-                        <div class="plan-header">
-                            <h2>Today (24 hours)</h2>
-                            <p class="price">2000 Tsh</p>
-                            <p class="price-note">24 hours</p>
-                        </div>
+                        <h2>24 Hours</h2>
+                        <p class="price">2,000 Tsh</p>
+                        <p class="price-note">24 hours access</p>
                         <ul class="plan-features">
                             <li><i class="fas fa-check"></i> Post unlimited products</li>
                             <li><i class="fas fa-check"></i> Premium support</li>
                             <li><i class="fas fa-check"></i> Analytics dashboard</li>
-                            <li><i class="fas fa-check"></i> Blog posting</li>
                         </ul>
                     </div>
-                    <div class="plan-card <?php echo (!isset($_POST['plan']) || $_POST['plan'] === 'monthly') ? 'selected' : ''; ?>" onclick="selectPlan('monthly')">
-                        <input type="radio" name="plan" value="monthly" id="plan_monthly" <?php echo (!isset($_POST['plan']) || $_POST['plan'] === 'monthly') ? 'checked' : ''; ?>>
-                        <div class="plan-header">
-                            <h2>Monthly</h2>
-                            <p class="price">20,000 Tsh</p>
-                            <p class="price-note">per month</p>
-                        </div>
+                    <div class="plan-card <?php echo (isset($_POST['plan']) && $_POST['plan'] === 'monthly') ? 'selected' : ''; ?>" onclick="selectPlan('monthly')">
+                        <input type="radio" name="plan" value="monthly" id="plan_monthly" <?php echo (isset($_POST['plan']) && $_POST['plan'] === 'monthly') ? 'checked' : ''; ?>>
+                        <h2>Monthly</h2>
+                        <p class="price">20,000 Tsh</p>
+                        <p class="price-note">per month</p>
                         <ul class="plan-features">
                             <li><i class="fas fa-check"></i> Post 2+ products</li>
                             <li><i class="fas fa-check"></i> Premium support</li>
                             <li><i class="fas fa-check"></i> Analytics dashboard</li>
-                            <li><i class="fas fa-check"></i> Blog posting</li>
                         </ul>
                     </div>
                     <div class="plan-card popular <?php echo (isset($_POST['plan']) && $_POST['plan'] === 'yearly') ? 'selected' : ''; ?>" onclick="selectPlan('yearly')">
                         <span class="popular-badge">Best Value</span>
                         <input type="radio" name="plan" value="yearly" id="plan_yearly" <?php echo (isset($_POST['plan']) && $_POST['plan'] === 'yearly') ? 'checked' : ''; ?>>
-                        <div class="plan-header">
-                            <h2>Yearly</h2>
-                            <p class="price">100,000 Tsh</p>
-                            <p class="price-note">per year (2 months free)</p>
-                        </div>
+                        <h2>Yearly</h2>
+                        <p class="price">100,000 Tsh</p>
+                        <p class="price-note">per year (2 months free)</p>
                         <ul class="plan-features">
                             <li><i class="fas fa-check"></i> Everything in Monthly</li>
                             <li><i class="fas fa-check"></i> 2 months free</li>
@@ -236,24 +253,39 @@ $currentSubscription = getUserSubscription($currentUser);
 
                 <div class="payment-section">
                     <h3><i class="fas fa-mobile-alt"></i> Payment Details</h3>
+                    
+                    <!-- Payment Methods -->
+                    <div class="payment-methods">
+                        <label class="payment-method selected">
+                            <input type="radio" name="payment_method" value="palmpesa" checked>
+                            <i class="fas fa-phone"></i> Palmpesa
+                        </label>
+                        <span style="color:#888;font-size:13px;display:flex;align-items:center;">Payments are processed securely via Palmpesa</span>
+                    </div>
+                    
                     <div class="form-group">
-                        <label for="phone">Phone Number (Palmpesa)</label>
+                        <label for="phone">Phone Number</label>
                         <div class="input-with-icon">
                             <i class="fas fa-phone"></i>
                             <input type="tel" id="phone" name="phone" placeholder="0712345678" 
                                    value="<?php echo htmlspecialchars($_POST['phone'] ?? ''); ?>" required>
                         </div>
-                        <small>Enter your mobile money number to receive payment request</small>
+                        <small>Enter your mobile money number (Airtel Money, M-Pesa, Tigo Pesa, Halopesa)</small>
                     </div>
+                    
                     <button type="submit" name="subscribe" class="btn-primary">
                         <i class="fas fa-lock"></i> Pay Now via Palmpesa
                     </button>
+                    
+                    <div style="margin-top:12px;text-align:center;font-size:13px;color:#888;">
+                        <i class="fas fa-info-circle"></i> You will receive a payment prompt on your phone. Confirm to complete payment.
+                    </div>
                 </div>
             </form>
 
             <div class="secure-badge">
                 <i class="fas fa-shield-alt"></i>
-                <span>Secure payment via Palmpesa</span>
+                <span>Secure payment via Palmpesa | Bank: CRDB Account: 0152779295100</span>
             </div>
         </div>
     </div>
@@ -268,6 +300,15 @@ $currentSubscription = getUserSubscription($currentUser);
             });
             document.querySelector('.plan-card:has(input[value="' + plan + '"])')?.classList.add('selected');
         }
+        
+        // Payment method selection
+        document.querySelectorAll('.payment-method').forEach(el => {
+            el.addEventListener('click', function() {
+                document.querySelectorAll('.payment-method').forEach(m => m.classList.remove('selected'));
+                this.classList.add('selected');
+                this.querySelector('input[type="radio"]').checked = true;
+            });
+        });
     </script>
 </body>
 </html>

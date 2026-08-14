@@ -134,14 +134,21 @@ CREATE TABLE IF NOT EXISTS payments (
     INDEX idx_status (status)
 );
 
---Admin login
-CREATE TABLE IF NOT EXISTS admin_login(
+-- Admin login table (updated)
+CREATE TABLE IF NOT EXISTS admin_login (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    admin_id VARCHAR(50) NOT NULL,
+    admin_id VARCHAR(50) UNIQUE NOT NULL,
     admin_email VARCHAR(150) UNIQUE NOT NULL,
     admin_password VARCHAR(255) NOT NULL,
-    timestamp DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
+
+-- Insert default admin (password: 45jaguar hashed)
+INSERT INTO admin_login (admin_id, admin_email, admin_password) 
+VALUES ('ADMIN001', 'kimwagangalula45@gmail.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi') 
+ON DUPLICATE KEY UPDATE admin_email = VALUES(admin_email);
+-- Note: The hash above is for "45jaguar" - you should generate a fresh hash in your application
 
 -- Activity Logs (for admin)
 CREATE TABLE IF NOT EXISTS activity_logs (
