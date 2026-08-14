@@ -83,8 +83,8 @@ if (isset($_GET['delete']) && is_numeric($_GET['delete'])) {
     if ($result->num_rows > 0) {
         $post = $result->fetch_assoc();
         // Delete the media file if it exists
-        if ($post['media_path'] && file_exists(__DIR__ . '/static/products/' . $post['media_path'])) {
-            unlink(__DIR__ . '/static/products/' . $post['media_path']);
+        if ($post['media_path'] && file_exists(__DIR__ . '/../static/products/' . $post['media_path'])) {
+            unlink(__DIR__ . '/../static/products/' . $post['media_path']);
         }
         
         $deleteStmt = $conn->prepare("DELETE FROM posts WHERE id = ? AND username = ?");
@@ -339,15 +339,23 @@ $totalProducts = count($userProducts);
             </div>
             <div class="footer-section">
                 <h4>Quick Links</h4>
-                <a href="index.php?page=homepage">Home</a>
-                <a href="index.php?page=market">Marketplace</a>
-                <a href="index.php?page=public">Public Chat</a>
-                <a href="index.php?page=tusepe">Blog</a>
+                <a href="index.php?page=homepage"><i class="fas fa-home"></i>Home</a>
+                <a href="index.php?page=market"><i class="fas fa-store"></i>Marketplace</a>
+                <a href="index.php?page=public"><i class="fas fa-comments"></i>Public Chat</a>
+                <a href="index.php?page=tusepe"><i class="fas fa-blog"></i>Blog</a>
+            </div>
+            <div class="footer-section">
+                <h4>Contact Us</h4>
+                <a href="https://wa.me/255614047802" target="_blank"><i class="fab fa-whatsapp"></i>WhatsApp</a>
+                <a href="tel:255618882762" target="_blank"><i class="fas fa-phone"></i>+255618882762</a>
+                <a href="tel:255656078254" target="_blank"><i class="fas fa-phone"></i>+255656078254</a>
+                <a href="mailto:sambahustler@gmail.com" target="_blank"><i class="fas fa-envelope"></i>Email Us</a>
             </div>
             <div class="footer-section">
                 <h4>Support</h4>
-                <a href="index.php?page=policy">Terms & Privacy</a>
-                <a href="mailto:support@neveralone.com">Contact Us</a>
+                <a href="index.php?page=subscribe"><i class="fas fa-tag"></i>Pricing</a>
+                <a href="index.php?page=policy"><i class="fas fa-file-contract"></i>Terms & Privacy</a>
+                <a href="mailto:support@neveralone.com"><i class="fas fa-envelope"></i>support@neveralone.com</a>
             </div>
         </div>
         <div class="footer-bottom"><p>&copy; 2026 neverAlone. All rights reserved.</p></div>

@@ -16,13 +16,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['subscribe'])) {
     $plan = $_POST['plan'] ?? '';
     $phone = trim($_POST['phone'] ?? '');
     
-    if (empty($plan) || !in_array($plan, ['monthly', 'yearly'])) {
+    if (empty($plan) || !in_array($plan, ['daily','monthly', 'yearly'])) {
         $error = 'Please select a valid plan.';
     } elseif (empty($phone) || !preg_match('/^[0-9]{10,15}$/', $phone)) {
         $error = 'Please enter a valid phone number.';
     } else {
         // Determine amount
-        $amount = ($plan === 'monthly') ? 20000 : 100000;
+        if($plan === 'daily'){
+            $amount = 2000;
+        }elseif($plan === 'monthly'){
+            $amount = 20000;
+        }else{
+            $amount = 100000;
+        }
         
         // Generate payment reference
         $reference = generateReference('SUB');
@@ -33,9 +39,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['subscribe'])) {
         
         if ($paymentResult['success']) {
             // Calculate expiry
-            $expiryDate = ($plan === 'monthly') 
-                ? date('Y-m-d H:i:s', strtotime('+1 month'))
-                : date('Y-m-d H:i:s', strtotime('+1 year'));
+            if ($plan === 'daily'){
+                $expiryDate = date('Y-m-d H:i:s', strtotime('+24 hours'));
+            }elseif($plan === 'monthly'){
+                $expiryDate = date('Y-m-d H:i:s', strtotime('+1 month'));
+            }else{
+                $expiryDate = date('Y-m-d H:i:s', strtotime('+1 year'));
+            }
             
             // Update user subscription
             updateUserSubscription($currentUser, $plan, $expiryDate);
@@ -55,6 +65,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['subscribe'])) {
             $success = true;
             setFlash('Subscription successful! Welcome to Pro!', 'success');
             redirect('index.php?page=homepage');
+            exit();
         } else {
             $error = 'Payment failed: ' . ($paymentResult['message'] ?? 'Unknown error');
             // Log failed payment
@@ -160,7 +171,6 @@ $currentSubscription = getUserSubscription($currentUser);
     <div class="subscribe-page">
         <div class="subscribe-container">
             <div class="subscribe-header">
-                <a href="index.php?page=homepage" class="back-link"><i class="fas fa-arrow-left"></i> Back to Home</a>
                 <h1><i class="fas fa-crown"></i> Subscribe to neverAlone Pro</h1>
                 <p>Unlock premium features and start selling your products today</p>
             </div>
@@ -179,6 +189,20 @@ $currentSubscription = getUserSubscription($currentUser);
 
             <form method="POST" action="index.php?page=subscribe">
                 <div class="subscribe-plans">
+                    <div class="plan-card <?php echo (!isset($_POST['plan']) || $_POST['plan'] === 'daily') ? 'selected' : ''; ?>" onclick="selectPlan('daily')">
+                        <input type="radio" name="plan" value="daily" id="plan_daily" <?php echo (!isset($_POST['plan']) || $_POST['plan'] === 'daily') ? 'checked' : ''; ?>>
+                        <div class="plan-header">
+                            <h2>Today (24 hours)</h2>
+                            <p class="price">2000 Tsh</p>
+                            <p class="price-note">24 hours</p>
+                        </div>
+                        <ul class="plan-features">
+                            <li><i class="fas fa-check"></i> Post unlimited products</li>
+                            <li><i class="fas fa-check"></i> Premium support</li>
+                            <li><i class="fas fa-check"></i> Analytics dashboard</li>
+                            <li><i class="fas fa-check"></i> Blog posting</li>
+                        </ul>
+                    </div>
                     <div class="plan-card <?php echo (!isset($_POST['plan']) || $_POST['plan'] === 'monthly') ? 'selected' : ''; ?>" onclick="selectPlan('monthly')">
                         <input type="radio" name="plan" value="monthly" id="plan_monthly" <?php echo (!isset($_POST['plan']) || $_POST['plan'] === 'monthly') ? 'checked' : ''; ?>>
                         <div class="plan-header">
@@ -187,7 +211,7 @@ $currentSubscription = getUserSubscription($currentUser);
                             <p class="price-note">per month</p>
                         </div>
                         <ul class="plan-features">
-                            <li><i class="fas fa-check"></i> Post unlimited products</li>
+                            <li><i class="fas fa-check"></i> Post 2+ products</li>
                             <li><i class="fas fa-check"></i> Premium support</li>
                             <li><i class="fas fa-check"></i> Analytics dashboard</li>
                             <li><i class="fas fa-check"></i> Blog posting</li>
