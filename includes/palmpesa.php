@@ -1,19 +1,16 @@
 <?php
-// includes/palmpesa.php
-// Palmpesa API integration for Tanzania mobile money payments
+require_once __DIR__ . '/../vendor/autoload.php';
+$dotenv = Dotenv\Dotenv::createImmutable(__DIR__);
+$dotenv->load();
+
+$apiUrl = 'https://palmpesa.drmlelwa.co.tz';
+$apiKey = $_ENV['PAYMENT_API_KEY'];
+$apiSecret = 'YOUR_PALMPESA_API_SECRET'; // Replace with actual API secret
+$bankAccount = $_ENV['BANK_ACCOUNT'];
+$bankName = $_ENV['BANK_NAME'];
 
 function processPalmpesaPayment($phone, $amount, $reference, $description = 'Payment') {
-    // Palmpesa API Configuration
-    $apiUrl = 'https://api.palmpesa.com/v1/payment'; // Replace with actual Palmpesa API URL
-    $apiKey = 'YOUR_PALMPESA_API_KEY'; // Replace with actual API key
-    $apiSecret = 'YOUR_PALMPESA_API_SECRET'; // Replace with actual API secret
-    
-    // CRDB Bank Account details (for tracking)
-    $bankAccount = '0152779295100';
-    $bankName = 'CRDB Bank';
-    
     // Validate phone number (Tanzania format)
-    // Format: 0712345678 or 255712345678
     if (!preg_match('/^(0|255)[0-9]{9}$/', $phone)) {
         return [
             'success' => false,
@@ -32,7 +29,7 @@ function processPalmpesaPayment($phone, $amount, $reference, $description = 'Pay
         'amount' => $amount,
         'reference' => $reference,
         'description' => $description,
-        'callback_url' => 'https://yourdomain.com/payment_callback.php', // Replace with your callback URL
+        'callback_url' => 'https://waudhao.online/palmpesa.php',
         'bank_account' => $bankAccount,
         'bank_name' => $bankName
     ];

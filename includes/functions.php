@@ -13,7 +13,7 @@ function isLoggedIn() {
 }
 
 function isAdmin() {
-    if(isset($_SESSION['admin']) && $_SESSION['admin'] === "Samba"){
+    if(isset($_SESSION['admin_id']) && $_SESSION['admin_logged_in'] === true){
         return true;
     }
 }
