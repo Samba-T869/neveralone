@@ -109,5 +109,4 @@ Ili kuwezesha malipo kupitia PalmPesa, unatakiwa kuweka API credentials zako:
 2. Badilisha `YOUR_API_TOKEN_HERE` iwe na actual PalmPesa API token yako.
 3. Badilisha `YOUR_USER_ID_HERE` iwe na actual PalmPesa User ID yako.
 *Note: Make sure webhook endpoint yako (`api/callback.php`) ipo publicly accessible ili PalmPesa waweze kutuma the payment confirmation.*
-
-Maboresho haya yamefanywa kwa umakini mkubwa chini ya uangalizi wa charlie.
+Good coding bro!
