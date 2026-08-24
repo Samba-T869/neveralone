@@ -89,3 +89,18 @@ PAGES ZITAKAZOKUWEPO
 
 Hope this will be helpful and informative.
 Toa feedback yako au niulize kuhusu sehemu yoyote ambayo utakuwa hujaelewa @Charlie
+
+---
+
+## UPDATES (Charlie Branch)
+Kwenye branch hii ya `charlie`, tumefanya maboresho makubwa kwenye upande wa admin kulingana na the latest codes kutoka main branch:
+
+1. **Admin Panel Refactoring:** Tume-extract the shared layout (sidebar na HTML styling) kwenda kwenye `includes/admin_header.php` na `includes/admin_footer.php` ili kurahisisha code reusability.
+2. **Dedicated Admin Pages:** Tumetenganisha the single admin dashboard page into dedicated pages kwa kila section. Hii inajumuisha:
+   - **Dashboard:** For high-level system overview.
+   - **User Management (`admin_users.php`):** Kwa ajili ya searching, filtering by subscription plan, na kumanage roles.
+   - **Payment Logs (`admin_payments.php`):** Kwa ajili ya financial analytics na kutrack transactions zote.
+   - **Activity Logs (`admin_logs.php`):** For tracking user na system actions.
+3. **Database Configuration:** Tume-update local configurations na ku-import new schema ili kufix missing column errors (kama `subscription_plan`) zilizoletwa na the main branch updates.
+
+Maboresho haya yamefanywa kwa umakini mkubwa chini ya uangalizi wa charlie.
