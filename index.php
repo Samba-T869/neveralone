@@ -5,7 +5,8 @@ $page = $_GET['page'] ?? 'loadpage';
 $allowedPages = [
     'loadpage', 'homepage', 'register', 'login', 'public', 'private', 
     'market', 'tusepe', 'policy', 'logout', 'reviews', 'subscribe', 
-    'mydashboard', 'admin_login', 'admin_dashboard', 'myshop'
+    'mydashboard', 'admin_login', 'admin_dashboard', 'myshop',
+    'admin_users', 'admin_payments', 'admin_logs', 'admin_logout'
 ];
 
 if (!in_array($page, $allowedPages)) {
@@ -21,7 +22,7 @@ if ($page === 'logout') {
 }
 
 // Admin pages protection
-$adminPages = ['admin_login', 'admin_dashboard'];
+$adminPages = ['admin_login', 'admin_dashboard', 'admin_users', 'admin_payments', 'admin_logs', 'admin_logout'];
 if (in_array($page, $adminPages) && $page !== 'admin_login') {
     if (!isAdmin()) {
         setFlash('Unauthorized access', 'error');
