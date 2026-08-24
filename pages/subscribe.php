@@ -34,55 +34,50 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['subscribe'])) {
         // Generate payment reference
         $reference = generateReference('SUB');
         
-        // Process payment with Palmpesa
-        require_once __DIR__ . '/../includes/palmpesa.php';
-        $paymentResult = processPalmpesaPayment($phone, $amount, $reference, 'Subscription - ' . $plan);
+        // Process payment with Palmpesa API
+        require_once __DIR__ . '/../includes/palmpesa_api.php';
+        
+        $paymentData = [
+            'name' => $userData['username'] ?? 'NeverAlone User',
+            'email' => $userData['email'] ?? 'user@neveralone.co.tz',
+            'phone' => '255' . ltrim($phone, '0+'), // Ensure format is 255...
+            'amount' => $amount,
+            'transaction_id' => $reference,
+            'address' => 'Tanzania', // Can be collected from user later
+            'postcode' => '00000',
+            'buyer_uuid' => $userData['id'] ?? 0
+        ];
+        
+        $paymentResult = initiatePalmPesaPayment($paymentData);
         
         if ($paymentResult['success']) {
+            // PalmPesa initiated push successfully
             // Save payment record as pending
             processPayment($currentUser, $amount, 'palmpesa', $reference, [
                 'phone' => $phone,
                 'plan' => $plan,
-                'payment_status' => $paymentResult['status'] ?? 'pending'
+                'palmpesa_response' => $paymentResult['data']
             ]);
             
-            // Update payment status based on response
-            if ($paymentResult['status'] === 'completed') {
-                // Calculate expiry
-                if ($plan === 'daily') {
-                    $expiryDate = date('Y-m-d H:i:s', strtotime('+24 hours'));
-                } elseif ($plan === 'monthly') {
-                    $expiryDate = date('Y-m-d H:i:s', strtotime('+1 month'));
-                } else {
-                    $expiryDate = date('Y-m-d H:i:s', strtotime('+1 year'));
-                }
-                
-                // Update user subscription
-                updateUserSubscription($currentUser, $plan, $expiryDate);
-                
-                // Save subscription record
-                $conn = getConnection();
-                $stmt = $conn->prepare("INSERT INTO subscriptions (username, plan_type, amount, payment_method, payment_reference, expiry_date, status) VALUES (?, ?, ?, 'palmpesa', ?, ?, 'completed')");
-                $stmt->bind_param("ssdss", $currentUser, $plan, $amount, $reference, $expiryDate);
-                $stmt->execute();
-                $stmt->close();
-                
-                // Update payment status to completed
-                updatePaymentStatus($reference, 'completed');
-                
-                // Log activity
-                logActivity($currentUser, 'subscribe', "Subscribed to $plan plan via Palmpesa");
-                
-                $success = true;
-                setFlash('Subscription successful! Welcome to Pro!', 'success');
-                redirect('index.php?page=homepage');
-                exit();
+            // Save subscription record as pending
+            $conn = getConnection();
+            // Default expiry date logic (will be updated on callback)
+            if ($plan === 'daily') {
+                $expiryDate = date('Y-m-d H:i:s', strtotime('+24 hours'));
+            } elseif ($plan === 'monthly') {
+                $expiryDate = date('Y-m-d H:i:s', strtotime('+1 month'));
             } else {
-                // Payment is pending - inform user to check phone
-                setFlash('Payment initiated! Please check your phone for the payment prompt and confirm.', 'info');
-                redirect('index.php?page=subscribe');
-                exit();
+                $expiryDate = date('Y-m-d H:i:s', strtotime('+1 year'));
             }
+            
+            $stmt = $conn->prepare("INSERT INTO subscriptions (username, plan_type, amount, payment_method, payment_reference, expiry_date, status) VALUES (?, ?, ?, 'palmpesa', ?, ?, 'pending')");
+            $stmt->bind_param("ssdss", $currentUser, $plan, $amount, $reference, $expiryDate);
+            $stmt->execute();
+            $stmt->close();
+            
+            setFlash('Payment initiated! Please check your phone for the payment prompt and confirm. Your account will automatically upgrade once completed.', 'info');
+            redirect('index.php?page=subscribe');
+            exit();
         } else {
             $error = 'Payment failed: ' . ($paymentResult['message'] ?? 'Unknown error');
             // Log failed payment

@@ -101,6 +101,13 @@ Kwenye branch hii ya `charlie`, tumefanya maboresho makubwa kwenye upande wa adm
    - **User Management (`admin_users.php`):** Kwa ajili ya searching, filtering by subscription plan, na kumanage roles.
    - **Payment Logs (`admin_payments.php`):** Kwa ajili ya financial analytics na kutrack transactions zote.
    - **Activity Logs (`admin_logs.php`):** For tracking user na system actions.
-3. **Database Configuration:** Tume-update local configurations na ku-import new schema ili kufix missing column errors (kama `subscription_plan`) zilizoletwa na the main branch updates.
+4. **PalmPesa Integration (Payment Gateway):** Tumefanikiwa ku-integrate the system na PalmPesa API. Hii inaruhusu direct USSD push kwa ajili ya malipo ya subscriptions, pamoja na webhook handler inayoweza ku-upgrade akaunti ya user automatically pindi malipo yanapokamilika (angalia `api/callback.php` na `includes/palmpesa_api.php`).
+
+### ⚙️ How to Configure PalmPesa API
+Ili kuwezesha malipo kupitia PalmPesa, unatakiwa kuweka API credentials zako:
+1. Nenda kwenye file la `config/palmpesa.php`.
+2. Badilisha `YOUR_API_TOKEN_HERE` iwe na actual PalmPesa API token yako.
+3. Badilisha `YOUR_USER_ID_HERE` iwe na actual PalmPesa User ID yako.
+*Note: Make sure webhook endpoint yako (`api/callback.php`) ipo publicly accessible ili PalmPesa waweze kutuma the payment confirmation.*
 
 Maboresho haya yamefanywa kwa umakini mkubwa chini ya uangalizi wa charlie.
